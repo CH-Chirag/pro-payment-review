@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CricHeroes PRO web payment · option 1 · review</title>
 <meta name="robots" content="noindex, nofollow, noarchive">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <style>
 /* Review viewer for option 1. Utility archetype, light only, DS 2.0 tokens (loaded from the embedded colors_and_type.css). */
 * { box-sizing: border-box; }
@@ -221,6 +224,33 @@ new ResizeObserver(() => { if (cur) size(); }).observe(document.getElementById('
 const start = new URLSearchParams(location.hash.slice(1));
 if (start.get('d') === 'desktop') { dev = 'desktop'; document.querySelectorAll('[data-dev]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.dev === 'desktop'))); }
 show(Math.max(0, Math.min(SCREENS.length, +start.get('s') || 0)), false);
+
+/* Auto refresh (hosted page only): when a newer build is live, reload on the same screen and device.
+   Checks on open, when the tab comes back into view, and every 2 minutes. */
+(function () {
+  const BUILD = '4b68b44bb1eb';
+  if (!/^https?:$/.test(location.protocol)) return;   /* the downloaded file has no version.json */
+  let busy = false;
+  async function check() {
+    if (busy || document.hidden) return;
+    busy = true;
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const v = (await r.json()).build;
+      if (!v || v === BUILD) return;
+      const key = 'ch-review-reload-' + v, last = +sessionStorage.getItem(key) || 0;
+      if (Date.now() - last < 60000) return;          /* tried a moment ago: give the CDN a minute, never loop */
+      sessionStorage.setItem(key, String(Date.now()));
+      const u = new URL(location.href);
+      u.searchParams.set('v', v);                      /* a new address skips every cached copy */
+      location.replace(u.toString());
+    } catch (e) { /* offline: try again later */ } finally { busy = false; }
+  }
+  check();
+  document.addEventListener('visibilitychange', check);
+  setInterval(check, 120000);
+})();
 </script>
 </body>
 </html>
