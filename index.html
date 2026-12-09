@@ -9,6 +9,9 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="stylesheet" href="screens/ds/colors_and_type.css">
+<link rel="preload" as="font" type="font/ttf" crossorigin href="screens/ds/fonts/UbuntuSans-VariableFont_wdth_wght.ttf">
+<link rel="prefetch" href="screens/index.html">
+<link rel="prefetch" href="screens/checkout.html">
 <style>
 /* Review viewer for option 1. Utility archetype, light only, DS 2.0 tokens (from screens/ds/colors_and_type.css). */
 * { box-sizing: border-box; }
@@ -136,6 +139,7 @@ a:hover { color: var(--brand-secondary-80); }
       </div>
       <div class="frame" id="frame"><div class="frame__in" id="frame-in"><iframe id="fr" title="Screen preview"></iframe></div></div>
       <p class="hint">Phone shows 412 px wide. Desktop shows 1440 px, scaled to fit.</p>
+      <p class="hint" id="speed" role="status"></p>
     </section>
   </main>
 </div>
@@ -145,7 +149,20 @@ let fr = document.getElementById('fr');
 let cur = 0, dev = 'phone';
 /* Each screen is a real page under screens/. A fresh frame each time, so Reset and same-page screens always reload. */
 function load(file, q, hash) {
-  const n = fr.cloneNode(false);
+  const n = fr.cloneNode(false), t0 = performance.now(), sp = document.getElementById('speed');
+  const sec = ms => (ms / 1000).toFixed(1) + ' s';
+  sp.textContent = 'Loading this screen…';
+  n.addEventListener('load', () => {
+    let more = '';
+    try {
+      const es = n.contentWindow.performance.getEntriesByType('resource');
+      const kb = Math.round(es.reduce((a, e) => a + (e.transferSize || 0), 0) / 1024);
+      const slow = es.slice().sort((a, b) => b.duration - a.duration)[0];
+      more = kb ? ' · ' + kb + ' KB downloaded' : ' · files came from this browser\'s saved copy';
+      if (slow && slow.duration > 1000) more += ' · slowest file: ' + slow.name.split('/').pop() + ', ' + sec(slow.duration);
+    } catch (e) {}
+    if (n === fr) sp.textContent = 'This screen loaded in ' + sec(performance.now() - t0) + more;
+  });
   n.src = 'screens/' + file + (q ? '?' + q : '') + (hash ? '#' + hash : '');
   fr.replaceWith(n); fr = n;
 }
@@ -191,7 +208,7 @@ show(Math.max(0, Math.min(SCREENS.length, +start.get('s') || 0)), false);
 /* Auto refresh (hosted page only): when a newer build is live, reload on the same screen and device.
    Checks on open, when the tab comes back into view, and every 2 minutes. */
 (function () {
-  const BUILD = '198ee3a8945c';
+  const BUILD = '85c7890dfda8';
   if (!/^https?:$/.test(location.protocol)) return;   /* the downloaded file has no version.json */
   let busy = false;
   async function check() {
