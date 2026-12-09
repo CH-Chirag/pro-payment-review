@@ -287,7 +287,7 @@ const as = document.getElementById('as');
 
 /* Real app screenshots (already in a phone frame), one per benefit */
 as.innerHTML = ['insights', 'your-stats', 'ai-insights', 'player-leaderborad', 'no-ads', 'store', 'live', 'premium']
-  .map(k => '<img class="as__view" data-v="' + k + '" src="ds/app-screens/' + k + '.png" alt="" decoding="async">').join('');
+  .map(k => '<img class="as__view" data-v="' + k + '" src="ds/app-screens/' + k + '.webp" alt="" decoding="async">').join('');
 
 /* The highlighted benefit moves through the list, like the app; tap or hover to pick one */
 let active = 0, timer = null, items = [];
